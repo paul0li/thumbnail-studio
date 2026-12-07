@@ -1,6 +1,6 @@
 # 0015 — A failed check warns; the host decides
 
-**Status:** Accepted · 2026-11-27
+**Status:** Accepted · 2026-11-27 · In part superseded by 0016 (a face that cannot be restored)
 
 ## Context
 

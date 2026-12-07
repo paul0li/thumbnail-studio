@@ -40,7 +40,8 @@ More in [`README.md`](README.md).
   - [0012 — An optional subtitle is a second text layer, restyled and checked like the title](docs/adr/0012-subtitle.md)
   - [0013 — «Mejorar» recomposes the collage boldly, with the frame's area marked grey](docs/adr/0013-bold-recomposition.md) (in part superseded by 0014)
   - [0014 — The show's template is fixed; «Mejorar» keeps it, is minimalist, and is free only with the title](docs/adr/0014-minimal-template.md)
-  - [0015 — A failed check warns; the host decides](docs/adr/0015-checks-warn.md)
+  - [0015 — A failed check warns; the host decides](docs/adr/0015-checks-warn.md) (in part superseded by 0016)
+  - [0016 — A face that cannot be restored warns too; bystanders are not protected](docs/adr/0016-unrestored-face-warns.md)
 - `CLAUDE.local.md` / `AGENTS.local.md` (gitignored, may not exist): facts about
   one particular installation. Read them if present; never commit them.
 
