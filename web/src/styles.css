@@ -260,6 +260,36 @@ body {
   padding: 0 0 8px;
 }
 
+/* «×»: takes off the selected layer, over the canvas's top-right corner,
+   where a finger finds it whatever is selected, even a photo mostly outside. */
+.stage-remove {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: rgba(17, 18, 20, 0.85);
+  color: #fff;
+  font: inherit;
+  font-weight: 650;
+}
+
+.stage-remove span {
+  font-size: 1.25em;
+  line-height: 1;
+}
+
+.stage-note {
+  margin-top: 8px;
+}
+
+.stage-note p {
+  margin: 0;
+}
+
 .stage {
   width: 100%;
   aspect-ratio: 16 / 9;

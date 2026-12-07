@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   addPerson,
+  canRemove,
+  insideFrame,
+  mostlyOutside,
   GUEST_HEIGHT,
   HOST_HEIGHT,
   people,
@@ -138,5 +141,41 @@ describe("button alternatives to gestures", () => {
     if (next.kind !== "title") throw new Error();
     expect(next.x + (600 * next.scale) / 2).toBeCloseTo(t.x + 300);
     expect(next.y + (200 * next.scale) / 2).toBeCloseTo(t.y + 100);
+  });
+});
+
+describe("layers outside the frame", () => {
+  const at = (x: number, y: number, scale = 0.2) => {
+    const doc = addPerson(newDocument(), photo);
+    const id = people(doc, "guest")[0]!.id;
+    return placeLayer(doc, id, x, y, scale);
+  };
+
+  it("a person well inside the frame is not flagged", () => {
+    const doc = at(640, 360);
+    expect(insideFrame(people(doc, "guest")[0]!)).toBeCloseTo(1);
+    expect(mostlyOutside(doc)).toEqual([]);
+  });
+
+  it("a person pushed into a corner, a quarter in view, is flagged", () => {
+    const doc = at(0, 720);
+    const guest = people(doc, "guest")[0]!;
+    expect(insideFrame(guest)).toBeCloseTo(0.25);
+    expect(mostlyOutside(doc).map((l) => l.id)).toEqual([guest.id]);
+  });
+
+  it("a person half out at the side is not flagged yet", () => {
+    const doc = at(0, 360);
+    expect(mostlyOutside(doc)).toEqual([]);
+  });
+
+  it("people, logos and the subtitle can be removed from the canvas; the title and background cannot", () => {
+    const doc = at(640, 360);
+    const kinds = doc.layers.map((l) => [l.kind, canRemove(l)]);
+    expect(kinds).toEqual([
+      ["background", false],
+      ["person", true],
+      ["title", false],
+    ]);
   });
 });

@@ -21,7 +21,7 @@ import {
 } from "./api";
 import { loadFont } from "./canvas/fonts";
 import { Scene } from "./canvas/scene";
-import { findLayer, people } from "./document/edit";
+import { canRemove, findLayer, mostlyOutside, people, removeLayer } from "./document/edit";
 import { ENGINE_BLANK, engineScene, overlayLayers } from "./document/improve";
 import { CANVAS_HEIGHT, CANVAS_WIDTH, type DesignDocument } from "./document/types";
 import { validateDocument, type ValidationResult } from "./document/validate";
@@ -220,7 +220,12 @@ async function main(): Promise<void> {
   const back = h("button", { type: "button", class: "bar-button" });
   const next = h("button", { type: "button", class: "bar-button primary" });
   const nav = h("nav", { class: "bar", "aria-label": "Avanzar" }, undo, back, next);
-  const stageWrap = h("section", { class: "stage-wrap", "aria-label": "Vista previa" }, stageBox, description);
+  // On the canvas: «×» takes off the layer that is selected; under it, a
+  // note for any photo left mostly outside the frame, which she cannot see
+  // but the AI would still be sent.
+  const removeButton = h("button", { type: "button", class: "stage-remove", hidden: "" });
+  const outsideNote = h("div", { class: "note warning stage-note", role: "status", hidden: "" });
+  const stageWrap = h("section", { class: "stage-wrap", "aria-label": "Vista previa" }, stageBox, removeButton, outsideNote, description);
   const header = h("header", { class: "top" }, topRow, progress);
 
   clear(root);
@@ -973,7 +978,45 @@ async function main(): Promise<void> {
     return doneWords({ kept, version: store.version, downloaded });
   }
 
+  function takeOff(id: string): void {
+    const layer = findLayer(store.doc, id);
+    if (!layer) return;
+    const name = layerName(store.doc, layer);
+    if (store.selection?.layerId === id) store.select(null);
+    store.commit(removeLayer(store.doc, id));
+    // «Deshacer» is always in the bottom bar: say so, with no timer to beat.
+    toast(`${name} quitado. «Deshacer» lo devuelve.`);
+  }
+
+  function renderStageTools(): void {
+    const editing = screen === "editor" && view !== "improve";
+    const selected = store.selection ? findLayer(store.doc, store.selection.layerId) : undefined;
+    if (editing && selected && canRemove(selected)) {
+      const name = layerName(store.doc, selected);
+      removeButton.hidden = false;
+      removeButton.setAttribute("aria-label", `Quitar ${name.toLowerCase()} de la miniatura`);
+      removeButton.replaceChildren(h("span", { "aria-hidden": "true" }, "×"), ` Quitar ${name.toLowerCase()}`);
+      removeButton.onclick = () => takeOff(selected.id);
+    } else {
+      removeButton.hidden = true;
+    }
+    const outside = editing ? mostlyOutside(store.doc) : [];
+    outsideNote.hidden = outside.length === 0;
+    outsideNote.replaceChildren(
+      ...outside.map((layer) => {
+        const name = layerName(store.doc, layer);
+        return h(
+          "p",
+          {},
+          `«${name}» está casi fuera del cuadro: no se ve, pero igual se le manda a la IA. `,
+          h("button", { type: "button", class: "link", on: { click: () => takeOff(layer.id) } }, `Quitar ${name.toLowerCase()}`),
+        );
+      }),
+    );
+  }
+
   function render(): void {
+    renderStageTools();
     renderTop();
     if (screen === "editor") {
       renderProgress();
@@ -999,6 +1042,7 @@ async function main(): Promise<void> {
     scene.setDocument(store.doc);
     scene.setSelection(store.selection);
     describe();
+    renderStageTools();
     if (screen !== "editor") return;
     if (quiet) {
       undo.setAttribute("aria-disabled", String(!store.canUndo()));
