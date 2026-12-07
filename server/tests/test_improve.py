@@ -316,13 +316,15 @@ def test_an_engine_answer_that_is_not_an_image_fails(setup):
     assert failed(client, scene)["failure"] == "bad_response"
 
 
-def test_a_face_the_engine_replaced_cannot_be_restored_and_rejects_the_result(setup):
+def test_a_face_that_cannot_be_restored_warns_and_shows_the_picture(setup):
     other = png_bytes(texture((1536, 864), seed=99))
     client, _, reader, _, scene = setup(engine=FakeEngine(respond=lambda _: EngineResult(other)))
-    improvement = failed(client, scene)
-    assert improvement["failure"] == "face_not_restored"
-    assert "conductor" in improvement["reason"]
-    assert reader.seen == []
+    improvement = warned(client, scene)
+    assert improvement["failure"].split(",")[0] == "face_not_restored"
+    assert "cara original del conductor" in improvement["warning"]
+    assert "dibujó la IA" in improvement["warning"]
+    # The other checks still run, so every problem is said at once.
+    assert reader.seen != []
 
 
 def test_an_added_face_warns_and_leaves_the_choice_to_the_host(setup):

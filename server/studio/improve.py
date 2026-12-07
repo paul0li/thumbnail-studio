@@ -9,9 +9,10 @@ the original faces put back by registration, gets the browser's overlay
 (frame and logo) pasted on top, and is checked (every face restored, nobody
 added, the words of the title and subtitle exactly as typed and not hidden by
 the frame). A failure before the checks is the result: there is no fallback
-(ADR 0006). A check that fails, or a reader that cannot answer, does not throw
-the picture away: the run ends with the picture and a warning saying what the
-check saw, and the host decides (ADR 0015).
+(ADR 0006). A check that fails, a reader that cannot answer, or a face that
+could not be put back does not throw the picture away: the run ends with the
+picture and a warning saying what was seen, and the host decides (ADR 0015,
+ADR 0016).
 
 A run takes a minute or two, so it runs in the background and the browser
 asks how it is going. Each run is a row in `improvements`, tied to the
@@ -128,7 +129,7 @@ class Reference:
 
     slot: str  # "host" or "guest"
     side: str  # "left" or "right", where they stand in the scene
-    people: int  # faces in the photo; a guest photo may show two people
+    people: int  # people who count in the photo; a guest photo may show two
     png: bytes
 
 
@@ -309,7 +310,8 @@ def person_references(
     doc: dict, people: list[faces.Placement], found: list[faces.SceneFace]
 ) -> list[Reference]:
     """The guests from left to right, then the host: each person's own photo
-    as a reference, with where they stand and how many faces it shows."""
+    as a reference, with where they stand and how many people in it count:
+    faces hidden under another layer and bystanders do not."""
     by_id = {p.layer_id: p for p in people}
     layers = [layer for layer in doc["layers"] if layer["kind"] == "person"]
     layers.sort(key=lambda layer: (layer.get("slot") == "host", float(layer["x"])))
@@ -322,7 +324,9 @@ def person_references(
             Reference(
                 slot="host" if layer.get("slot") == "host" else "guest",
                 side="left" if placement.x < WIDTH / 2 else "right",
-                people=sum(1 for f in found if f.layer_id == layer["id"]),
+                # Only the faces that matter: a passer-by at the photo's edge,
+                # counted here, is a person the engine is told to keep.
+                people=sum(1 for f in found if f.layer_id == layer["id"] and f.protected),
                 png=_png(image),
             )
         )
@@ -602,17 +606,14 @@ class Pipeline:
         _update(self.db, improvement_id, raw_path=self._store(raw, raw_format), stage="faces")
 
         scene_bgr = _bgr(scene_image)
-        try:
-            restored = faces.restore(scene_bgr, _bgr(fitted), found, people)
-        except faces.FaceNotRestored as exc:
-            report["unrestored"] = {**exc.face.as_json(), "why": exc.reason}
-            raise Failure(
-                "face_not_restored",
-                f"La IA cambió demasiado la cara {_who(doc, exc.face.layer_id)} y no se pudo "
-                "devolver la original.",
-                exc.reason,
-            ) from None
+        restored = faces.restore(scene_bgr, _bgr(fitted), found, people)
         report["restored"] = [r.as_json() for r in restored.registrations]
+        # A face that could not be put back is the model's drawing: the host
+        # sees it with a warning and decides (ADR 0016).
+        report["unrestored"] = [
+            {**exc.face.as_json(), "why": exc.reason} for exc in restored.unrestored
+        ]
+        unrestored = _unrestored_warnings(doc, restored.unrestored)
         extra = faces.extra_faces(
             scene_bgr, restored.image, found, restored.registrations, self.detector
         )
@@ -624,7 +625,7 @@ class Pipeline:
         # The checks warn, they do not discard: the host sees the picture and
         # what the check saw, and decides (ADR 0015).
         final_png = _png(compose(restored_image, overlay))
-        warnings = self._checks(scene_png, final_png, extra, title, subtitle, report)
+        warnings = unrestored + self._checks(scene_png, final_png, extra, title, subtitle, report)
         if warnings:
             report["warnings"] = [{"code": w.code, "detail": w.detail} for w in warnings]
             log.warning(
@@ -689,6 +690,21 @@ class Pipeline:
         except Failure as failure:
             warnings.append(failure)
         return warnings
+
+
+def _unrestored_warnings(doc: dict, unrestored: list) -> list[Failure]:
+    """One warning per person whose face could not be put back."""
+    warnings: dict[str, Failure] = {}
+    for exc in unrestored:
+        who = _who(doc, exc.face.layer_id)
+        if who in warnings:
+            continue
+        warnings[who] = Failure(
+            "face_not_restored",
+            f"No se pudo devolver la cara original {who}: la que se ve la dibujó la IA.",
+            exc.reason,
+        )
+    return list(warnings.values())
 
 
 def _as_stored(data: bytes) -> tuple[bytes, str]:

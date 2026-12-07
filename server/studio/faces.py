@@ -16,14 +16,17 @@ never from the composed scene: the scene has the plain title and whatever else s
 and the model usually moves those. Pasting the scene's pixels would leave a
 faded copy of the old title over the new one.
 
-A face that cannot be registered confidently is not pasted approximately: the
-whole result is rejected, because an unrestored face is exactly what the
-improvement must never ship.
+A face that cannot be registered confidently is not pasted approximately: it
+is left as the model drew it and reported, so the host sees the picture with
+a warning and decides (ADR 0016).
 
 Face boxes come from the layers, not from looking at the composed scene: each
 person's cutout is searched for faces, and the boxes are mapped through the
 layer's placement in the design document. A face hidden under another layer
 is not protected (there is nothing of it to protect), and is reported as such.
+Neither is a bystander: a face cut by the edge of its photo or of the canvas
+that is clearly smaller than the main face of its layer, such as a passer-by
+at the side of a news photo.
 
 The detector is YuNet (MIT, vendored in `models/`), through OpenCV.
 """
@@ -48,6 +51,9 @@ MODEL = Path(__file__).parent / "models" / "face_detection_yunet_2023mar.onnx"
 MIN_FACE_HEIGHT = 36
 # A face with less than this much of its box visible is under another layer.
 MIN_VISIBLE = 0.6
+# A face cut by an edge and shorter than this share of the largest face of
+# its layer is a bystander, not someone in the episode.
+BYSTANDER_RELATIVE_HEIGHT = 0.75
 # Detection score for a face in a cutout (a photo of a real person).
 CUTOUT_SCORE = 0.7
 
@@ -262,16 +268,23 @@ class SceneFace:
     box: Box
     # How much of it is not under a layer above and is on the canvas.
     visible: float
+    # Cut by an edge and small beside the main face of its layer.
+    bystander: bool = False
 
     @property
     def protected(self) -> bool:
-        return self.visible >= MIN_VISIBLE and self.box.height >= MIN_FACE_HEIGHT
+        return (
+            self.visible >= MIN_VISIBLE
+            and self.box.height >= MIN_FACE_HEIGHT
+            and not self.bystander
+        )
 
     def as_json(self) -> dict:
         return {
             "layer": self.layer_id,
             "box": self.box.as_list(),
             "visible": round(self.visible, 2),
+            "bystander": self.bystander,
             "protected": self.protected,
         }
 
@@ -293,10 +306,20 @@ def faces_in_layers(people: list[Placement], detector: Detector | None = None) -
     found: list[SceneFace] = []
     for i, person in enumerate(people):
         above = _above(coverage, i)
-        for detection in detector(_on_grey(person.image), CUTOUT_SCORE):
+        detections = detector(_on_grey(person.image), CUTOUT_SCORE)
+        tallest = max((d.box.height for d in detections), default=0.0)
+        for detection in detections:
             box = person.box_to_canvas(detection.box)
-            found.append(SceneFace(person.layer_id, box, _visible(box, above)))
+            cut = _cut(detection.box, person.image.size) or _cut(box, CANVAS)
+            small = detection.box.height < BYSTANDER_RELATIVE_HEIGHT * tallest
+            found.append(SceneFace(person.layer_id, box, _visible(box, above), cut and small))
     return found
+
+
+def _cut(box: Box, size: tuple[int, int]) -> bool:
+    """Whether `box` reaches past the edges of a picture of `size`."""
+    width, height = size
+    return box.x0 < 0 or box.y0 < 0 or box.x1 > width or box.y1 > height
 
 
 def _above(coverage: list[np.ndarray], i: int) -> np.ndarray:
@@ -374,6 +397,8 @@ class Registration:
 class Restored:
     image: np.ndarray
     registrations: list[Registration] = field(default_factory=list)
+    # Protected faces that could not be registered, left as the model drew them.
+    unrestored: list[FaceNotRestored] = field(default_factory=list)
 
 
 def _restore_region(face: SceneFace) -> Box:
@@ -565,7 +590,8 @@ def restore(
     """`result` with every protected face of `scene` put back. Both are BGR,
     the same size. Where a face went is found in `scene`; what is pasted is
     the face's own layer among `people` (drawing order), only where it shows.
-    Raises FaceNotRestored on the first face that cannot be."""
+    A face that cannot be registered is left as the result has it and listed
+    in `unrestored`."""
     if scene.shape != result.shape:
         raise ValueError("scene and result must be the same size")
     height, width = scene.shape[:2]
@@ -575,10 +601,15 @@ def restore(
     result_features = sift.detectAndCompute(cv2.cvtColor(result, cv2.COLOR_BGR2GRAY), None)
     out = result.astype(np.float32)
     registrations = []
+    unrestored: list[FaceNotRestored] = []
     for face in faces:
         if not face.protected:
             continue
-        reg = register(scene, result, face, result_features)
+        try:
+            reg = register(scene, result, face, result_features)
+        except FaceNotRestored as exc:
+            unrestored.append(exc)
+            continue
         registrations.append(reg)
         _, shows = layers[face.layer_id]
         original = _warp_photo(by_id[face.layer_id], reg.matrix, (width, height))
@@ -591,7 +622,7 @@ def restore(
         original = _match_colour(original, result, mask)
         mask = mask * _pasteable(original, result, face, reg, feather)
         out = out * (1 - mask[..., None]) + original.astype(np.float32) * mask[..., None]
-    return Restored(np.clip(out, 0, 255).astype(np.uint8), registrations)
+    return Restored(np.clip(out, 0, 255).astype(np.uint8), registrations, unrestored)
 
 
 # --- Faces that were not there ----------------------------------------------

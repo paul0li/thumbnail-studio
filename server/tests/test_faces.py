@@ -59,6 +59,32 @@ def test_a_face_off_the_canvas_is_not_protected():
     assert found[0].visible < faces.MIN_VISIBLE
 
 
+def test_a_small_face_cut_by_the_edge_is_a_bystander_and_not_protected():
+    photo = Image.new("RGBA", (400, 300), (200, 100, 100, 255))
+
+    def detector(bgr, score):
+        return [
+            faces.Detection(faces.Box(150, 60, 250, 180), 0.95),  # the guest
+            faces.Detection(faces.Box(-10, 100, 50, 180), 0.9),  # a passer-by, cut
+            faces.Detection(faces.Box(300, 100, 360, 180), 0.9),  # small, but whole
+        ]
+
+    guest, passer_by, behind = faces.faces_in_layers([placement(photo)], detector)
+    assert guest.protected and not guest.bystander
+    assert passer_by.bystander and not passer_by.protected
+    assert behind.protected and not behind.bystander
+
+
+def test_a_main_face_cut_by_the_canvas_edge_is_still_protected():
+    photo = Image.new("RGBA", (200, 200), (200, 100, 100, 255))
+    found = faces.faces_in_layers(
+        [placement(photo, x=1240)],
+        lambda bgr, s: [faces.Detection(faces.Box(50, 50, 150, 150), 0.9)],
+    )
+    assert not found[0].bystander
+    assert found[0].protected
+
+
 def bgr(image):
     return cv2.cvtColor(np.asarray(image.convert("RGB")), cv2.COLOR_RGB2BGR)
 
@@ -86,11 +112,15 @@ def test_registration_finds_how_the_engine_moved_and_scaled_a_face():
     assert moved.y0 == pytest.approx(250 * 1.08 - 20, abs=2)
 
 
-def test_a_face_that_is_not_in_the_result_is_not_restored():
+def test_a_face_that_is_not_in_the_result_is_left_as_drawn_and_reported():
     scene = texture((1280, 720), seed=5)
     other = bgr(texture((1280, 720), seed=6))
     with pytest.raises(faces.FaceNotRestored):
-        faces.restore(bgr(scene), other, [FACE], whole(scene))
+        faces.register(bgr(scene), other, FACE)
+    restored = faces.restore(bgr(scene), other, [FACE], whole(scene))
+    assert restored.registrations == []
+    assert [exc.face for exc in restored.unrestored] == [FACE]
+    assert np.array_equal(restored.image, other)
 
 
 def test_restoring_puts_the_original_face_back_where_it_went():
