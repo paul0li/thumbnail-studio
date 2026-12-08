@@ -260,12 +260,10 @@ body {
   padding: 0 0 8px;
 }
 
-/* «×»: takes off the selected layer, over the canvas's top-right corner,
-   where a finger finds it whatever is selected, even a photo mostly outside. */
+/* «×»: takes off the selected layer, on its top-left corner (placed by
+   main.ts), kept on the canvas when the layer is mostly off it. */
 .stage-remove {
   position: absolute;
-  top: 8px;
-  right: 8px;
   z-index: 1;
   width: 44px;
   height: 44px;

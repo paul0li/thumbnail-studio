@@ -1,4 +1,4 @@
-# 0017 — A photo left outside the frame is flagged, removable from the canvas, and not sent as a reference
+# 0017 — A photo left outside the frame is flagged, removable from the canvas, and not sent as a reference; her own picture is always one tap away
 
 **Status:** Accepted · 2026-12-07
 
@@ -16,6 +16,8 @@ Choices that could have gone the other way:
 - Warn with the image model's eyes, or with plain geometry.
 - Put «Quitar» on the layer itself, next to its handles, or in one fixed
   place over the canvas.
+- Offer her own picture only on the done screen, or also right before and
+  right after «Mejorar».
 - Keep sending every person layer to the engine, or only those whose face
   shows.
 
@@ -25,10 +27,15 @@ Choices that could have gone the other way:
   with less than half of its photo's rectangle on the canvas gets a note
   under the canvas: «… está casi fuera del cuadro: no se ve, pero igual se le
   manda a la IA», with a button to take it off.
-- **A round «×» sits over the canvas's top-right corner** (named «Quitar …» for screen readers) whenever a person,
-  the logo or the subtitle is selected. A fixed place is where a finger finds
-  it even when the selected photo is mostly off the canvas. «Deshacer»
-  brings it back, as with any edit.
+- **A round «×» sits on the selected layer's top-left corner**, as in other
+  editors, whenever a person, the logo or the subtitle is selected; that
+  corner has no resize handle. When the layer is mostly off the canvas, the
+  «×» stays at the canvas's edge, where a finger can reach it. «Deshacer»
+  brings the layer back, as with any edit.
+- **Her own thumbnail can be downloaded without the AI from both ends of
+  «Mejorar»**: «Descargar tal cual, sin mejorar» on the title step, once the
+  title is written, and «Descargar la mía, sin mejorar» under an improved
+  result that is no good.
 - **A person whose face does not count is not sent as a reference.** If none
   of a person layer's faces is protected (hidden under another layer, off
   the canvas, or a bystander, ADR 0016), its photo is not sent and the engine

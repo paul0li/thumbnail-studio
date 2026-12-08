@@ -21,10 +21,25 @@ import { imageFor, loadImages } from "./images";
 
 export type Selection = { layerId: string; word: number | null } | null;
 
+/** A rectangle in CSS pixels, relative to the stage's container. */
+export interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface SceneEvents {
   select(selection: Selection): void;
   change(doc: DesignDocument): void;
+  /** Where the selected layer is on screen, as it moves; null with none. */
+  box?(box: Box | null): void;
 }
+
+const ALL_ANCHORS = ["top-left", "top-right", "bottom-left", "bottom-right"];
+/** A layer that can be taken off has its «×» on the top-left corner, as in
+ *  other editors, so that corner has no handle. */
+const ANCHORS_WITH_REMOVE = ["top-right", "bottom-left", "bottom-right"];
 
 type Native = CanvasRenderingContext2D;
 const native = (context: Konva.Context): Native => context._context;
@@ -67,7 +82,7 @@ export class Scene {
       rotateEnabled: false,
       flipEnabled: false,
       keepRatio: true,
-      enabledAnchors: ["top-left", "top-right", "bottom-left", "bottom-right"],
+      enabledAnchors: ALL_ANCHORS,
       anchorSize: 28,
       anchorCornerRadius: 14,
       // The handle you see is 28 px; the one a finger hits is 52 px.
@@ -81,6 +96,7 @@ export class Scene {
       boundBoxFunc: (old, next) => (Math.abs(next.width) < 30 || Math.abs(next.height) < 30 ? old : next),
     });
     this.transformer.on("transformend", () => this.commitNode(this.transformer.nodes()[0]));
+    this.transformer.on("transform", () => this.emitBox());
     this.ui.add(this.transformer, this.wordMark);
     this.stage.add(this.main, this.ui);
     this.stage.on("touchmove", (e) => this.onTouchMove(e.evt));
@@ -93,6 +109,19 @@ export class Scene {
     this.stage.size({ width, height: (CANVAS_HEIGHT * width) / CANVAS_WIDTH });
     this.stage.scale({ x: scale, y: scale });
     this.stage.batchDraw();
+    this.emitBox();
+  }
+
+  /** Says where the selected layer's handles are, in CSS pixels. */
+  private emitBox(): void {
+    const node = this.transformer.nodes()[0];
+    if (!this.events.box) return;
+    if (!node) {
+      this.events.box(null);
+      return;
+    }
+    const r = this.transformer.getClientRect();
+    this.events.box({ x: r.x, y: r.y, width: r.width, height: r.height });
   }
 
   setDocument(doc: DesignDocument): void {
@@ -228,6 +257,7 @@ export class Scene {
     group.on("dragmove", () => {
       group.x(Math.min(CANVAS_WIDTH, Math.max(0, group.x())));
       group.y(Math.min(CANVAS_HEIGHT, Math.max(0, group.y())));
+      this.emitBox();
     });
     group.on("dragend", () => this.commitNode(group));
     return group;
@@ -286,6 +316,7 @@ export class Scene {
       const cy = group.y() + (layout.height * s) / 2;
       group.x(group.x() + Math.min(CANVAS_WIDTH, Math.max(0, cx)) - cx);
       group.y(group.y() + Math.min(CANVAS_HEIGHT, Math.max(0, cy)) - cy);
+      this.emitBox();
     });
     group.on("dragend", () => this.commitNode(group));
     return group;
@@ -300,6 +331,9 @@ export class Scene {
   private updateSelection(): void {
     const id = this.selection?.layerId;
     const node = id ? this.main.findOne<Konva.Group>(`#${id}`) : undefined;
+    const layer = id ? this.doc?.layers.find((l) => l.id === id) : undefined;
+    const removable = layer?.kind === "person" || layer?.kind === "logo" || layer?.kind === "subtitle";
+    this.transformer.enabledAnchors(removable ? ANCHORS_WITH_REMOVE : ALL_ANCHORS);
     this.transformer.nodes(node ? [node] : []);
     const word = this.selection?.word;
     const wordNode = node && word !== null && word !== undefined ? node.findOne(`.word-${word}`) : undefined;
@@ -310,6 +344,7 @@ export class Scene {
       this.wordMark.visible(false);
     }
     this.ui.batchDraw();
+    this.emitBox();
   }
 
   /** Writes a node's placement back to the document. */
@@ -345,6 +380,7 @@ export class Scene {
     }
     node.scale({ x: scale, y: scale });
     this.transformer.forceUpdate();
+    this.emitBox();
     this.main.batchDraw();
     this.ui.batchDraw();
   }

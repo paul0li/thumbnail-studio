@@ -20,7 +20,7 @@ import {
   type ThumbnailSummary,
 } from "./api";
 import { loadFont } from "./canvas/fonts";
-import { Scene } from "./canvas/scene";
+import { Scene, type Box } from "./canvas/scene";
 import { canRemove, findLayer, mostlyOutside, people, removeLayer } from "./document/edit";
 import { ENGINE_BLANK, engineScene, overlayLayers } from "./document/improve";
 import { CANVAS_HEIGHT, CANVAS_WIDTH, type DesignDocument } from "./document/types";
@@ -220,10 +220,13 @@ async function main(): Promise<void> {
   const back = h("button", { type: "button", class: "bar-button" });
   const next = h("button", { type: "button", class: "bar-button primary" });
   const nav = h("nav", { class: "bar", "aria-label": "Avanzar" }, undo, back, next);
-  // On the canvas: «×» takes off the layer that is selected; under it, a
+  // On the canvas: «×» on the selected layer's top-left corner takes it off; under it, a
   // note for any photo left mostly outside the frame, which she cannot see
   // but the AI would still be sent.
   const removeButton = h("button", { type: "button", class: "stage-remove", hidden: "" });
+  const REMOVE_SIZE = 44;
+  /** The selected layer on screen, from the scene; read by «×». */
+  let selectedBox: Box | null = null;
   const outsideNote = h("div", { class: "note warning stage-note", role: "status", hidden: "" });
   const stageWrap = h("section", { class: "stage-wrap", "aria-label": "Vista previa" }, stageBox, removeButton, outsideNote, description);
   const header = h("header", { class: "top" }, topRow, progress);
@@ -248,6 +251,7 @@ async function main(): Promise<void> {
   const scene = new Scene(stageBox, metrics, {
     // Tapping on the canvas selects for dragging; it never changes the step.
     select: (selection) => store.select(selection),
+    box: (box) => placeRemove(box),
     change: (doc) => {
       // A rejected change puts the scene back to the document that stands.
       if (store.commit(doc).length) scene.setDocument(store.doc);
@@ -968,6 +972,14 @@ async function main(): Promise<void> {
                 ...required.map((s) => h("button", { type: "button", class: "link", on: { click: () => go(s.id) } }, `Ir a ${s.label.toLowerCase()}`)),
               )
             : null,
+          // Just before «Mejorar»: the thumbnail as it is, with no AI.
+          step.id === "title" && !left && stepDone("title", store)
+            ? h(
+                "div",
+                { class: "row" },
+                h("button", { type: "button", class: "button", on: { click: () => void finish() } }, "Descargar tal cual, sin mejorar"),
+              )
+            : null,
         ),
       );
     });
@@ -976,6 +988,18 @@ async function main(): Promise<void> {
 
   function words() {
     return doneWords({ kept, version: store.version, downloaded });
+  }
+
+  /** «×» on the selected layer's top-left corner, kept on the canvas when
+   *  the layer is mostly off it. */
+  function placeRemove(box: Box | null): void {
+    selectedBox = box;
+    if (!box) return;
+    const half = REMOVE_SIZE / 2;
+    const maxX = stageBox.clientWidth - REMOVE_SIZE;
+    const maxY = stageBox.clientHeight - REMOVE_SIZE;
+    removeButton.style.left = `${stageBox.offsetLeft + Math.min(maxX, Math.max(0, box.x - half))}px`;
+    removeButton.style.top = `${stageBox.offsetTop + Math.min(maxY, Math.max(0, box.y - half))}px`;
   }
 
   function takeOff(id: string): void {
@@ -991,7 +1015,7 @@ async function main(): Promise<void> {
   function renderStageTools(): void {
     const editing = screen === "editor" && view !== "improve";
     const selected = store.selection ? findLayer(store.doc, store.selection.layerId) : undefined;
-    if (editing && selected && canRemove(selected)) {
+    if (editing && selected && canRemove(selected) && selectedBox) {
       const name = layerName(store.doc, selected);
       removeButton.hidden = false;
       removeButton.setAttribute("aria-label", `Quitar ${name.toLowerCase()} de la miniatura`);
