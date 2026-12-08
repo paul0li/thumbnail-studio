@@ -25,7 +25,7 @@ Choices that could have gone the other way:
   with less than half of its photo's rectangle on the canvas gets a note
   under the canvas: «… está casi fuera del cuadro: no se ve, pero igual se le
   manda a la IA», with a button to take it off.
-- **«× Quitar …» sits over the canvas's top-right corner** whenever a person,
+- **A round «×» sits over the canvas's top-right corner** (named «Quitar …» for screen readers) whenever a person,
   the logo or the subtitle is selected. A fixed place is where a finger finds
   it even when the selected photo is mostly off the canvas. «Deshacer»
   brings it back, as with any edit.

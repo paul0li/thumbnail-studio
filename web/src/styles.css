@@ -267,10 +267,13 @@ body {
   top: 8px;
   right: 8px;
   z-index: 1;
-  min-height: 44px;
-  padding: 6px 14px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
   border: 2px solid #fff;
-  border-radius: 999px;
+  border-radius: 50%;
   background: rgba(17, 18, 20, 0.85);
   color: #fff;
   font: inherit;
@@ -278,7 +281,7 @@ body {
 }
 
 .stage-remove span {
-  font-size: 1.25em;
+  font-size: 1.75rem;
   line-height: 1;
 }
 

@@ -995,7 +995,8 @@ async function main(): Promise<void> {
       const name = layerName(store.doc, selected);
       removeButton.hidden = false;
       removeButton.setAttribute("aria-label", `Quitar ${name.toLowerCase()} de la miniatura`);
-      removeButton.replaceChildren(h("span", { "aria-hidden": "true" }, "×"), ` Quitar ${name.toLowerCase()}`);
+      removeButton.title = `Quitar ${name.toLowerCase()}`;
+      removeButton.replaceChildren(h("span", { "aria-hidden": "true" }, "×"));
       removeButton.onclick = () => takeOff(selected.id);
     } else {
       removeButton.hidden = true;
