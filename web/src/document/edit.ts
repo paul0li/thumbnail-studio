@@ -12,6 +12,7 @@ import {
   type DesignDocument,
   type Effect,
   type Layer,
+  type LogoLayer,
   type MovableLayer,
   type PersonLayer,
   type PhotoRef,
@@ -212,6 +213,36 @@ export function removeLayer(doc: DesignDocument, id: string): DesignDocument {
   const layer = findLayer(doc, id);
   if (!layer || layer.kind === "background" || layer.kind === "title") return doc;
   return { ...doc, layers: doc.layers.filter((l) => l.id !== id) };
+}
+
+/** A photo with less than this share of itself inside the frame is «casi
+ *  fuera del cuadro»: easy to forget, yet still sent to the AI. */
+export const MOSTLY_OUTSIDE = 0.5;
+
+/** The share of a person's or logo's photo that is inside the canvas, 0..1. */
+export function insideFrame(layer: PersonLayer | LogoLayer): number {
+  const w = layer.photo.width * layer.scale;
+  const h = layer.photo.height * layer.scale;
+  if (w <= 0 || h <= 0) return 0;
+  const x0 = Math.max(0, layer.x - w / 2);
+  const x1 = Math.min(CANVAS_WIDTH, layer.x + w / 2);
+  const y0 = Math.max(0, layer.y - h / 2);
+  const y1 = Math.min(CANVAS_HEIGHT, layer.y + h / 2);
+  return (Math.max(0, x1 - x0) * Math.max(0, y1 - y0)) / (w * h);
+}
+
+/** The people and logos mostly outside the frame, in drawing order. */
+export function mostlyOutside(doc: DesignDocument): (PersonLayer | LogoLayer)[] {
+  return doc.layers.filter(
+    (l): l is PersonLayer | LogoLayer => (l.kind === "person" || l.kind === "logo") && insideFrame(l) < MOSTLY_OUTSIDE,
+  );
+}
+
+/** Whether a layer can be taken off the thumbnail from the canvas (the
+ *  background and the title always stay; the frame is not on the canvas to
+ *  be tapped). */
+export function canRemove(layer: Layer): boolean {
+  return layer.kind === "person" || layer.kind === "logo" || layer.kind === "subtitle";
 }
 
 /** The size, in canvas pixels, of a movable layer's photo; null for text. */

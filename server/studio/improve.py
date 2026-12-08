@@ -311,13 +311,18 @@ def person_references(
 ) -> list[Reference]:
     """The guests from left to right, then the host: each person's own photo
     as a reference, with where they stand and how many people in it count:
-    faces hidden under another layer and bystanders do not."""
+    faces hidden under another layer and bystanders do not. A photo with no
+    face that counts (pushed off the canvas, say) is not sent: the engine is
+    told to keep everyone in the references, and would draw them anew."""
     by_id = {p.layer_id: p for p in people}
     layers = [layer for layer in doc["layers"] if layer["kind"] == "person"]
     layers.sort(key=lambda layer: (layer.get("slot") == "host", float(layer["x"])))
     references = []
     for layer in layers:
         placement = by_id[layer["id"]]
+        counted = sum(1 for f in found if f.layer_id == layer["id"] and f.protected)
+        if not counted:
+            continue
         image = placement.image.copy()
         image.thumbnail((REFERENCE_SIZE, REFERENCE_SIZE))
         references.append(
@@ -326,7 +331,7 @@ def person_references(
                 side="left" if placement.x < WIDTH / 2 else "right",
                 # Only the faces that matter: a passer-by at the photo's edge,
                 # counted here, is a person the engine is told to keep.
-                people=sum(1 for f in found if f.layer_id == layer["id"] and f.protected),
+                people=counted,
                 png=_png(image),
             )
         )

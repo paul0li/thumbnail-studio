@@ -130,7 +130,7 @@ class FakeDetector:
 
 @pytest.fixture
 def setup(settings):
-    def build(engine=None, reader=None, detector=None, subtitle=None):
+    def build(engine=None, reader=None, detector=None, subtitle=None, place=None):
         engine = engine or FakeEngine()
         reader = reader or FakeReader()
         detector = detector or FakeDetector()
@@ -159,7 +159,7 @@ def setup(settings):
                     "width": photo["width"],
                     "height": photo["height"],
                 },
-                **PLACE,
+                **(place or PLACE),
                 "flipX": False,
                 "effects": [],
             },
@@ -538,6 +538,15 @@ def test_each_persons_own_photo_goes_after_the_scene_labelled_in_the_prompt(setu
         assert max(photo.size) <= improve.REFERENCE_SIZE
     assert "Image 2, THE HOST" in engine.calls[0]
     assert "Image 3" not in engine.calls[0]
+
+
+def test_a_person_pushed_off_the_canvas_is_not_sent_as_a_reference(setup):
+    # Left in a corner, mostly outside the frame: nothing of the face shows,
+    # and asking the engine to keep that person would have it draw them anew.
+    client, engine, *_, scene = setup(place={"x": 0, "y": 720, "scale": 0.3})
+    start(client, scene)
+    assert engine.references == [[]]
+    assert "Image 2" not in engine.calls[0]
 
 
 def test_the_cast_lists_guests_left_to_right_then_the_host():

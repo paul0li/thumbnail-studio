@@ -260,6 +260,37 @@ body {
   padding: 0 0 8px;
 }
 
+/* «×»: takes off the selected layer, on its top-left corner (placed by
+   main.ts), kept on the canvas when the layer is mostly off it. */
+.stage-remove {
+  position: absolute;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: rgba(17, 18, 20, 0.85);
+  color: #fff;
+  font: inherit;
+  font-weight: 650;
+}
+
+.stage-remove span {
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.stage-note {
+  margin-top: 8px;
+}
+
+.stage-note p {
+  margin: 0;
+}
+
 .stage {
   width: 100%;
   aspect-ratio: 16 / 9;
@@ -916,6 +947,22 @@ details summary {
   color: var(--accent-text);
   font-size: 1.0625rem;
   font-weight: 800;
+}
+
+/* Four buttons: smaller words, so none of them breaks mid-word on a phone. */
+.bar.crowded {
+  gap: 6px;
+}
+
+.bar.crowded .bar-button {
+  padding: 4px 2px;
+  font-size: 0.8125rem;
+  hyphens: manual;
+}
+
+.bar.crowded .bar-button.primary {
+  flex: 1.4 1 0;
+  font-size: 1rem;
 }
 
 .bar-button[aria-disabled="true"] {
