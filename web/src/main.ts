@@ -945,7 +945,7 @@ async function main(): Promise<void> {
                 ? h(
                     "div",
                     { class: "row" },
-                    h("button", { type: "button", class: "button", on: { click: () => void finish() } }, "Descargar la mía, sin mejorar"),
+                    h("button", { type: "button", class: "button", on: { click: () => void finish() } }, "Descargar original"),
                   )
                 : null,
               h("p", { class: "muted" }, "Una copia empieza igual que esta; lo que cambies en la copia no toca a esta."),
