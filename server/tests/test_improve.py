@@ -540,13 +540,14 @@ def test_each_persons_own_photo_goes_after_the_scene_labelled_in_the_prompt(setu
     assert "Image 3" not in engine.calls[0]
 
 
-def test_a_person_pushed_off_the_canvas_is_not_sent_as_a_reference(setup):
-    # Left in a corner, mostly outside the frame: nothing of the face shows,
-    # and asking the engine to keep that person would have it draw them anew.
+def test_a_person_pushed_off_the_canvas_is_still_sent_as_a_reference(setup):
+    # A photo left in a corner is the host's to remove (the editor warns);
+    # the improvement does not second-guess the layers it is given.
     client, engine, *_, scene = setup(place={"x": 0, "y": 720, "scale": 0.3})
     start(client, scene)
-    assert engine.references == [[]]
-    assert "Image 2" not in engine.calls[0]
+    (references,) = engine.references
+    assert len(references) == 1
+    assert "Image 2, THE HOST" in engine.calls[0]
 
 
 def test_the_cast_lists_guests_left_to_right_then_the_host():
