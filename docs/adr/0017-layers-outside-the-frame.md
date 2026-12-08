@@ -33,8 +33,8 @@ Choices that could have gone the other way:
   «×» stays at the canvas's edge, where a finger can reach it. «Deshacer»
   brings the layer back, as with any edit.
 - **Her own thumbnail can be downloaded without the AI from both ends of
-  «Mejorar»**: «Descargar tal cual, sin mejorar» on the title step, once the
-  title is written, and «Descargar la mía, sin mejorar» under an improved
+  «Mejorar»**: «Descargar altiro» in the bottom bar next to «Mejorar», once
+  everything «Mejorar» needs is there, and «Descargar la mía, sin mejorar» under an improved
   result that is no good.
 - **A person whose face does not count is not sent as a reference.** If none
   of a person layer's faces is protected (hidden under another layer, off

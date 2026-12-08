@@ -219,7 +219,14 @@ async function main(): Promise<void> {
   );
   const back = h("button", { type: "button", class: "bar-button" });
   const next = h("button", { type: "button", class: "bar-button primary" });
-  const nav = h("nav", { class: "bar", "aria-label": "Avanzar" }, undo, back, next);
+  // Next to «Mejorar»: her thumbnail as it is, with no AI.
+  const quick = h(
+    "button",
+    { type: "button", class: "bar-button", hidden: "", on: { click: () => void finish() } },
+    h("span", { "aria-hidden": "true", class: "bar-icon" }, "⤓"),
+    "Descargar altiro",
+  );
+  const nav = h("nav", { class: "bar", "aria-label": "Avanzar" }, undo, back, quick, next);
   // On the canvas: «×» on the selected layer's top-left corner takes it off; under it, a
   // note for any photo left mostly outside the frame, which she cannot see
   // but the AI would still be sent.
@@ -835,6 +842,7 @@ async function main(): Promise<void> {
     // not edited from here, and «Editar» goes back to the title.
     undo.hidden = view === "improve";
     next.hidden = view === "improve";
+    renderQuick();
     stageWrap.classList.toggle("locked", view === "improve");
     const index = stepIndex();
     if (view === "improve") {
@@ -972,14 +980,7 @@ async function main(): Promise<void> {
                 ...required.map((s) => h("button", { type: "button", class: "link", on: { click: () => go(s.id) } }, `Ir a ${s.label.toLowerCase()}`)),
               )
             : null,
-          // Just before «Mejorar»: the thumbnail as it is, with no AI.
-          step.id === "title" && !left && stepDone("title", store)
-            ? h(
-                "div",
-                { class: "row" },
-                h("button", { type: "button", class: "button", on: { click: () => void finish() } }, "Descargar tal cual, sin mejorar"),
-              )
-            : null,
+
         ),
       );
     });
@@ -1040,6 +1041,12 @@ async function main(): Promise<void> {
     );
   }
 
+  /** «Descargar altiro» shows once everything «Mejorar» needs is there. */
+  function renderQuick(): void {
+    quick.hidden = !(view === "title" && STEPS.every((s) => s.optional || stepDone(s.id, store)));
+    nav.classList.toggle("crowded", !quick.hidden);
+  }
+
   function render(): void {
     renderStageTools();
     renderTop();
@@ -1072,6 +1079,7 @@ async function main(): Promise<void> {
     if (quiet) {
       undo.setAttribute("aria-disabled", String(!store.canUndo()));
       renderProgress();
+      renderQuick();
     } else render();
   });
 
