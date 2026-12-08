@@ -224,7 +224,7 @@ async function main(): Promise<void> {
     "button",
     { type: "button", class: "bar-button", hidden: "", on: { click: () => void finish() } },
     h("span", { "aria-hidden": "true", class: "bar-icon" }, "⤓"),
-    "Descargar altiro",
+    "Descargar",
   );
   const nav = h("nav", { class: "bar", "aria-label": "Avanzar" }, undo, back, quick, next);
   // On the canvas: «×» on the selected layer's top-left corner takes it off; under it, a
@@ -1041,7 +1041,7 @@ async function main(): Promise<void> {
     );
   }
 
-  /** «Descargar altiro» shows once everything «Mejorar» needs is there. */
+  /** «Descargar» shows once everything «Mejorar» needs is there. */
   function renderQuick(): void {
     quick.hidden = !(view === "title" && STEPS.every((s) => s.optional || stepDone(s.id, store)));
     nav.classList.toggle("crowded", !quick.hidden);
