@@ -42,7 +42,8 @@ More in [`README.md`](README.md).
   - [0014 — The show's template is fixed; «Mejorar» keeps it, is minimalist, and is free only with the title](docs/adr/0014-minimal-template.md)
   - [0015 — A failed check warns; the host decides](docs/adr/0015-checks-warn.md) (in part superseded by 0016)
   - [0016 — A face that cannot be restored warns too; bystanders are not protected](docs/adr/0016-unrestored-face-warns.md)
-  - [0017 — A photo left outside the frame is flagged, removable from the canvas, and not sent as a reference; her own picture is always one tap away](docs/adr/0017-layers-outside-the-frame.md)
+  - [0017 — A photo left outside the frame is flagged, removable from the canvas, and not sent as a reference; her own picture is always one tap away](docs/adr/0017-layers-outside-the-frame.md) (in part superseded by 0018)
+  - [0018 — Every person layer is sent as a reference, whether or not its face shows](docs/adr/0018-every-person-is-a-reference.md)
 - `CLAUDE.local.md` / `AGENTS.local.md` (gitignored, may not exist): facts about
   one particular installation. Read them if present; never commit them.
 

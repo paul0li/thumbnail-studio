@@ -1,6 +1,6 @@
 # 0017 — A photo left outside the frame is flagged, removable from the canvas, and not sent as a reference; her own picture is always one tap away
 
-**Status:** Accepted · 2026-12-07
+**Status:** Accepted · 2026-12-07 · In part superseded by 0018 (references are sent for every person)
 
 ## Context
 
